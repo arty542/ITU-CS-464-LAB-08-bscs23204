@@ -43,13 +43,16 @@ namespace GrandPrix
         /// <summary>The team you drove for in a round, so old points stay right after a team switch.</summary>
         public static int TeamIn(int round) => PlayerPrefs.GetInt(K + "TeamIn." + round, Mathf.Max(0, Team));
 
-        public static void FinishSession(int round, int position)
+        /// <summary>Saves the next session of the weekend.</summary>
+        public static void FinishSession(int round, int position) => SaveResult(round, Progress(round), position);
+
+        /// <summary>Saves one session. Racing the same session again replaces the old result.</summary>
+        public static void SaveResult(int round, int session, int position)
         {
-            int session = Progress(round);
             if (session >= Sessions) return;
             PlayerPrefs.SetInt(K + "Result." + round + "." + session, position);
             PlayerPrefs.SetInt(K + "TeamIn." + round, Mathf.Max(0, Team));
-            Save("Progress." + round, session + 1);
+            Save("Progress." + round, Mathf.Max(Progress(round), session + 1));
         }
 
         /// <summary>You cannot swap teams in the middle of a race weekend.</summary>

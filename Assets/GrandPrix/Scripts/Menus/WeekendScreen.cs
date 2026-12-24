@@ -178,8 +178,7 @@ namespace GrandPrix
                 Manager.Go(Manager.qualifying, true);
                 return;
             }
-            Manager.drive.Prepare(round, progress);
-            Manager.Go(Manager.drive, true);
+            Manager.StartRace(round, progress);
         }
 
         public override void Back() => Manager.Go(CameFrom == Manager.season ? (GameScreen)Manager.season : Manager.paddock, false);

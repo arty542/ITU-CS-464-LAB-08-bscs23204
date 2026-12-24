@@ -32,7 +32,7 @@ namespace GrandPrix.EditorTools
             var canvas = manager.GetComponentInParent<Canvas>().rootCanvas;
             bool track = manager.Current && manager.Current.ShowsTrack;
             GameObject go = null;
-            Camera cam = manager.world.view;
+            Camera cam = track ? manager.Race.world.view : null;
             if (!track)
             {
                 go = new GameObject("Capture camera") { hideFlags = HideFlags.DontSave };

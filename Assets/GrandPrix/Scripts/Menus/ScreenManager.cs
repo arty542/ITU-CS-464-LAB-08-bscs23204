@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace GrandPrix
@@ -22,11 +23,13 @@ namespace GrandPrix
         public PauseScreen pause;
         public ResultsScreen results;
         public SettingsScreen settings;
-        [Header("Race view (the link between the menus)")]
+        [Header("Between the menus and the Race scene")]
+        public LoadingScreen loading;
         public DriveScreen drive;
         [Header("Shared")]
         public CarStage stage;
-        public TrackWorld world;
+        [Tooltip("Clears the screen behind the menus. The Race scene has its own camera.")]
+        public Camera menuCamera;
         public GameObject[] menuBackdrop;
         public RectTransform curtain;
         public CanvasGroup toast;
@@ -36,6 +39,8 @@ namespace GrandPrix
 
         public GameScreen Current { get; private set; }
         public bool Busy { get; private set; }
+        /// <summary>The race that is loaded now, or null in the menus.</summary>
+        public RaceSession Race { get; private set; }
 
         TweenHandle toastMotion;
         float toastUntil;
@@ -43,7 +48,7 @@ namespace GrandPrix
         void Awake()
         {
             Tween.Reduced = GameState.ReducedMotion;
-            foreach (var screen in new GameScreen[] { title, paddock, season, weekend, qualifying, garage, pit, pause, results, settings, drive })
+            foreach (var screen in new GameScreen[] { title, paddock, season, weekend, qualifying, garage, pit, pause, results, settings, loading, drive })
             {
                 screen.gameObject.SetActive(true);
                 screen.Init(this);
@@ -65,9 +70,37 @@ namespace GrandPrix
 
         void SetTrack(bool on)
         {
-            world.Show(on);
+            if (Race) Race.gameObject.SetActive(on);
+            menuCamera.enabled = !on;
             stage.gameObject.SetActive(!on);
             foreach (var part in menuBackdrop) part.SetActive(!on);
+        }
+
+        /// <summary>Every drive starts here: menus, loading screen, race.</summary>
+        public void StartRace(int round, int session)
+        {
+            if (Busy) return;
+            loading.Prepare(round, session);
+            Go(loading, true);
+        }
+
+        /// <summary>Called by the loading screen when the Race scene has arrived. It stays hidden until the kerb wipes across.</summary>
+        public void SetRace(RaceSession race)
+        {
+            Race = race;
+            race.gameObject.SetActive(false);
+        }
+
+        /// <summary>The race waits in memory during a pit stop and while you change settings from Pause.</summary>
+        bool KeepsRace(GameScreen next) => next.ShowsTrack || next == pit || next == settings && next.CameFrom == pause;
+
+        bool IsPaused(GameScreen next) => next == pause || next == settings && next.CameFrom == pause;
+
+        void UnloadRace()
+        {
+            if (!Race) return;
+            SceneManager.UnloadSceneAsync(Race.gameObject.scene);
+            Race = null;
         }
 
         public void Go(GameScreen next, bool forward)
@@ -86,6 +119,8 @@ namespace GrandPrix
         void Arrive(GameScreen next)
         {
             Current = next;
+            // Stops everything in the race that moves on game time. Menus and tweens use unscaled time.
+            Time.timeScale = IsPaused(next) ? 0 : 1;
             next.Group.alpha = 1;
             next.Rect.anchoredPosition = Vector2.zero;
             next.gameObject.SetActive(true);
@@ -129,6 +164,7 @@ namespace GrandPrix
             {
                 Leave(old);
                 SetTrack(next.ShowsTrack);
+                if (!KeepsRace(next)) UnloadRace();
                 Arrive(next);
                 Tween.Run(this, WipeTime, EaseType.InQuad, t => curtain.anchoredPosition = new Vector2(-side * width * t, 0), () =>
                 {

@@ -16,14 +16,15 @@ namespace GrandPrix
         protected override void Setup()
         {
             resume.Clicked += Back;
-            restart.Clicked += () => { if (Manager.Busy) return; Manager.drive.Restart(); Manager.Go(Manager.drive, false); };
+            restart.Clicked += () => { if (Manager.Busy) return; Manager.Race.Restart(); Manager.Go(Manager.drive, false); };
             settings.Clicked += () => Manager.Go(Manager.settings, true);
             leave.Clicked += () => Manager.Go(Manager.weekend, false);
         }
 
         public override void Enter()
         {
-            info.text = Manager.drive.Info;
+            var race = Manager.Race;
+            info.text = race.Title + (race.Laps > 1 ? "  ·  Lap " + race.CurrentLap + " of " + race.Laps : "");
             SetDrop(1, 0);
         }
 

@@ -109,8 +109,7 @@ namespace GrandPrix
                 Refresh(true);
                 return;
             }
-            Manager.drive.Prepare(round, index);
-            Manager.Go(Manager.drive, true);
+            Manager.StartRace(round, index);
         }
 
         /// <summary>For players who only want the menus: a typical lap for your car.</summary>

@@ -100,7 +100,7 @@ namespace GrandPrix
             if (Manager.Busy) return;
             if (stopped)
             {
-                Manager.drive.LeavePit(chosen, seconds);
+                Manager.Race.LeavePit(chosen, seconds);
                 Manager.Go(Manager.drive, true);
                 return;
             }

@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,8 +9,11 @@ namespace GrandPrix
     public class TrackWorld : MonoBehaviour
     {
         public GameObject carPrefab;
+        [Tooltip("Follows the car. The camera is a child, so the shake can move it separately.")]
+        public Transform cameraRig;
         public Camera view;
-        public CarStage stage;
+        [Tooltip("Body, Cover, Trim, Accent, Compound")]
+        public Material[] paint;
 
         public Track Track { get; private set; }
 
@@ -17,33 +22,28 @@ namespace GrandPrix
         GameObject scenery;
         Transform player;
         CarPaint playerPaint;
-        int builtRound = -1;
         float lean, cameraSide;
+
+        readonly List<Mesh> meshes = new List<Mesh>();
 
         class Rival { public Transform car; public CarPaint paint; public float gap, side; }
 
-        public void Show(bool on)
+        public IEnumerator Build(Track track, int round, Action<float> progress)
         {
-            gameObject.SetActive(on);
-            // The main camera only films the track. In menus it just clears the screen.
-            view.cullingMask = on ? 1 : 0;
-            view.fieldOfView = 58;
-            view.farClipPlane = 420;
+            Track = track;
+            yield return BuildScenery(round, progress);
+            player = NewCar("Player car", out playerPaint);
         }
 
-        public void Prepare(int round, Team team, int tyre)
+        /// <summary>Everything this circuit made for itself goes away with the scene.</summary>
+        void OnDestroy()
         {
-            if (builtRound != round)
-            {
-                builtRound = round;
-                Track = new Track(round);
-                if (scenery) Destroy(scenery);
-                BuildScenery(round);
-            }
-            if (!player)
-            {
-                player = NewCar("Player car", out playerPaint);
-            }
+            foreach (var m in materials.Values) Destroy(m);
+            foreach (var m in meshes) Destroy(m);
+        }
+
+        public void ResetCars(Team team, int tyre)
+        {
             playerPaint.Set(team);
             playerPaint.SetTyre(tyre);
             foreach (var r in rivals.Values) Destroy(r.car.gameObject);
@@ -54,13 +54,13 @@ namespace GrandPrix
 
         public void SetTyre(int tyre) => playerPaint.SetTyre(tyre);
 
-        Transform NewCar(string name, out CarPaint paint)
+        Transform NewCar(string name, out CarPaint carPaint)
         {
             var go = Instantiate(carPrefab, transform);
             go.name = name;
             go.transform.localScale = Vector3.one * 1.15f;
-            paint = go.AddComponent<CarPaint>();
-            paint.Init(stage.paint);
+            carPaint = go.AddComponent<CarPaint>();
+            carPaint.Init(paint);
             return go.transform;
         }
 
@@ -76,8 +76,8 @@ namespace GrandPrix
             Vector3 centre = Track.Position(distance, cameraSide);
             Vector3 eye = Vector3.Lerp(Track.Position(distance - 9.5f, cameraSide), centre - forward * 9.5f, .5f) + Vector3.up * 5.4f;
             Vector3 look = Vector3.Lerp(Track.Position(distance + 13, cameraSide * .8f), centre + forward * 13, .5f) + Vector3.up * .4f;
-            view.transform.position = transform.TransformPoint(eye);
-            view.transform.rotation = Quaternion.LookRotation(transform.TransformDirection(look - eye));
+            cameraRig.position = transform.TransformPoint(eye);
+            cameraRig.rotation = Quaternion.LookRotation(transform.TransformDirection(look - eye));
         }
 
         /// <summary>
@@ -133,14 +133,14 @@ namespace GrandPrix
         Material Mat(Color color)
         {
             if (materials.TryGetValue(color, out var m)) return m;
-            m = new Material(stage.paint[0]);
+            m = new Material(paint[0]);
             m.SetColor("_BaseColor", color);
             m.SetFloat("_Smoothness", .15f);
             materials[color] = m;
             return m;
         }
 
-        void BuildScenery(int round)
+        IEnumerator BuildScenery(int round, Action<float> progress)
         {
             scenery = new GameObject("Circuit");
             scenery.transform.SetParent(transform, false);
@@ -156,6 +156,8 @@ namespace GrandPrix
                 Strip("Kerb red", a, b, .05f, Palette.Crimson, i => i / 4 % 2 == 0);
                 Strip("Kerb white", a, b, .05f, Palette.White, i => i / 4 % 2 == 1);
             }
+            progress(.15f);
+            yield return null;
             Ribbon("Racing line", .55f, .05f, Palette.Hex("7FD1C4"), i => i % 5 < 3);
 
             // Start line and gantry.
@@ -165,6 +167,9 @@ namespace GrandPrix
             Place("Gantry left", 3, -10, 3.5f, new Vector3(.7f, 7, .7f), Palette.Ink);
             Place("Gantry right", 3, 10, 3.5f, new Vector3(.7f, 7, .7f), Palette.Ink);
             Place("Gantry beam", 3, 0, 7.2f, new Vector3(21, 1.8f, .9f), Palette.Crimson);
+
+            progress(.25f);
+            yield return null;
 
             var random = new System.Random(round * 31 + 5);
             int made = 0;
@@ -178,6 +183,10 @@ namespace GrandPrix
                 made++;
                 if (made % 9 == 0) Stand(at, Track.Forward(s), side);
                 else Tree(at, 1 + (float)random.NextDouble() * .9f, random.Next(3));
+                if (made % 6 != 0) continue;
+                // A few trees per frame, so the loading bar keeps moving.
+                progress(.25f + .75f * made / 120);
+                yield return null;
             }
         }
 
@@ -219,10 +228,10 @@ namespace GrandPrix
             return go;
         }
 
-        void Strip(string name, float from, float to, float height, Color color, System.Func<int, bool> use) => Surface(name, height, color, use, i => from, i => to);
-        void Ribbon(string name, float width, float height, Color color, System.Func<int, bool> use) => Surface(name, height, color, use, i => Track.Lines[i] - width / 2, i => Track.Lines[i] + width / 2);
+        void Strip(string name, float from, float to, float height, Color color, Func<int, bool> use) => Surface(name, height, color, use, i => from, i => to);
+        void Ribbon(string name, float width, float height, Color color, Func<int, bool> use) => Surface(name, height, color, use, i => Track.Lines[i] - width / 2, i => Track.Lines[i] + width / 2);
 
-        void Surface(string name, float height, Color color, System.Func<int, bool> use, System.Func<int, float> from, System.Func<int, float> to)
+        void Surface(string name, float height, Color color, Func<int, bool> use, Func<int, float> from, Func<int, float> to)
         {
             var v = new List<Vector3>();
             var n = new List<Vector3>();
@@ -243,6 +252,7 @@ namespace GrandPrix
             mesh.SetNormals(n);
             mesh.SetTriangles(t, 0);
             mesh.RecalculateBounds();
+            meshes.Add(mesh);
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(scenery.transform, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;

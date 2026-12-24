@@ -7,7 +7,7 @@ namespace GrandPrix
     /// <summary>Podium, your points and what they did to the championship.</summary>
     public class ResultsScreen : GameScreen
     {
-        public ToyButton primary, season;
+        public ToyButton primary, season, again;
         public Text title, subtitle, points, championship;
         public RectTransform[] steps;      // 1st, 2nd, 3rd
         public Text[] stepNames;
@@ -18,21 +18,20 @@ namespace GrandPrix
         const float Low = 136;   // just tall enough for the number
 
         int round, index, position, grid;
-        float raceTime;
 
         protected override void Setup()
         {
             primary.Clicked += () => Manager.Go(Manager.weekend, false);
             season.Clicked += () => Manager.Go(Manager.season, false);
+            again.Clicked += () => Manager.StartRace(round, index);
         }
 
-        public void Prepare(int roundIndex, int sessionIndex, int finish, int start, float time)
+        public void Prepare(RaceResult result)
         {
-            round = roundIndex;
-            index = sessionIndex;
-            position = finish;
-            grid = start;
-            raceTime = time;
+            round = result.round;
+            index = result.index;
+            position = result.place;
+            grid = result.grid;
         }
 
         public override void Enter()
