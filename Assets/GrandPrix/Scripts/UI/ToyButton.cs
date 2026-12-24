@@ -1,0 +1,106 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace GrandPrix
+{
+    /// <summary>
+    /// Toy button. Pressing pushes the face down onto its base (OutQuad, fast);
+    /// letting go pops it back up with a small overshoot (OutBack).
+    /// </summary>
+    [RequireComponent(typeof(ToyPanel))]
+    public class ToyButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler, IPointerClickHandler
+    {
+        public enum Look { Primary, Secondary, Selected, Disabled }
+
+        public RectTransform content;
+        public Text[] labels;
+        public ToyIcon icon;
+        [SerializeField] Look look = Look.Secondary;
+
+        public event Action Clicked;
+
+        ToyPanel panel;
+        TweenHandle motion;
+        Vector2 contentMin, contentMax;
+        bool ready;
+
+        public Look CurrentLook => look;
+        public bool Interactable => look != Look.Disabled;
+
+        void Awake() => Setup();
+
+        void Setup()
+        {
+            if (ready) return;
+            ready = true;
+            panel = GetComponent<ToyPanel>();
+            if (content) { contentMin = content.offsetMin; contentMax = content.offsetMax; }
+        }
+
+        public void SetLook(Look value)
+        {
+            Setup();
+            look = value;
+            Apply(panel, labels, icon, value);
+            if (value == Look.Disabled) SetPress(1);
+            else if (motion == null) SetPress(0);
+        }
+
+        /// <summary>Shared with the scene builder, so edit mode and play mode always match.</summary>
+        public static void Apply(ToyPanel panel, Text[] labels, ToyIcon icon, Look look)
+        {
+            Color face, side, text;
+            switch (look)
+            {
+                case Look.Primary: face = Palette.Crimson; side = Palette.CrimsonDark; text = Palette.White; break;
+                case Look.Selected: face = Palette.Teal; side = Palette.TealDark; text = Palette.White; break;
+                case Look.Disabled: face = Palette.Sand; side = Palette.Tan; text = Palette.SandInk; break;
+                default: face = Palette.White; side = Palette.Tan; text = Palette.Ink; break;
+            }
+            panel.color = face;
+            panel.DepthColor = side;
+            panel.LineColor = look == Look.Disabled ? Palette.SandInk : Palette.Ink;
+            if (labels != null) foreach (var label in labels) if (label) label.color = text;
+            if (icon) icon.color = text;
+        }
+
+        public void SetText(string value)
+        {
+            if (labels != null && labels.Length > 0) labels[0].text = value;
+        }
+
+        public void OnPointerDown(PointerEventData e) { if (Interactable) Animate(1, .07f, EaseType.OutQuad); }
+        public void OnPointerUp(PointerEventData e) { if (Interactable) Animate(0, .22f, EaseType.OutBack); }
+        public void OnPointerExit(PointerEventData e) { if (Interactable && panel.Press > 0) Animate(0, .22f, EaseType.OutBack); }
+        public void OnPointerClick(PointerEventData e) { if (Interactable) { GameAudio.Click(); Clicked?.Invoke(); } }
+
+        /// <summary>Same as a tap. Used by the Android back button and by tests.</summary>
+        public void Click() { if (Interactable && isActiveAndEnabled) Clicked?.Invoke(); }
+
+        void Animate(float target, float duration, EaseType ease)
+        {
+            motion?.Kill();
+            float start = panel.Press;
+            motion = Tween.Run(this, duration, ease, t => SetPress(Mathf.LerpUnclamped(start, target, t)), () => motion = null);
+        }
+
+        void SetPress(float value)
+        {
+            Setup();
+            panel.Press = value;
+            if (!content) return;
+            var shift = new Vector2(0, -panel.Depth * value);
+            content.offsetMin = contentMin + shift;
+            content.offsetMax = contentMax + shift;
+        }
+
+        void OnDisable()
+        {
+            motion?.Kill();
+            motion = null;
+            if (ready && Interactable) SetPress(0);
+        }
+    }
+}

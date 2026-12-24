@@ -1,0 +1,173 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace GrandPrix
+{
+    /// <summary>
+    /// Moves between screens. The kind of motion tells the player what kind of move it is:
+    /// forward slides in from the right, back from the left, a race kerb wipes across between
+    /// the menus and the track, and Pause drops down over the frozen race.
+    /// </summary>
+    public class ScreenManager : MonoBehaviour
+    {
+        [Header("Screens")]
+        public TitleScreen title;
+        public PaddockScreen paddock;
+        public SeasonScreen season;
+        public WeekendScreen weekend;
+        public QualifyingScreen qualifying;
+        public GarageScreen garage;
+        public PitScreen pit;
+        public PauseScreen pause;
+        public ResultsScreen results;
+        public SettingsScreen settings;
+        [Header("Race view (the link between the menus)")]
+        public DriveScreen drive;
+        [Header("Shared")]
+        public CarStage stage;
+        public TrackWorld world;
+        public GameObject[] menuBackdrop;
+        public RectTransform curtain;
+        public CanvasGroup toast;
+        public Text toastText;
+
+        const float SlideTime = .4f, WipeTime = .32f;
+
+        public GameScreen Current { get; private set; }
+        public bool Busy { get; private set; }
+
+        TweenHandle toastMotion;
+        float toastUntil;
+
+        void Awake()
+        {
+            Tween.Reduced = GameState.ReducedMotion;
+            foreach (var screen in new GameScreen[] { title, paddock, season, weekend, qualifying, garage, pit, pause, results, settings, drive })
+            {
+                screen.gameObject.SetActive(true);
+                screen.Init(this);
+                screen.gameObject.SetActive(false);
+            }
+            toast.alpha = 0;
+            toast.blocksRaycasts = false;
+            curtain.gameObject.SetActive(false);
+            SetTrack(false);
+        }
+
+        void Start()
+        {
+            stage.SetTyre(GameState.Tyre);
+            Current = title;
+            title.gameObject.SetActive(true);
+            title.Enter();
+        }
+
+        void SetTrack(bool on)
+        {
+            world.Show(on);
+            stage.gameObject.SetActive(!on);
+            foreach (var part in menuBackdrop) part.SetActive(!on);
+        }
+
+        public void Go(GameScreen next, bool forward)
+        {
+            if (Busy || next == Current) return;
+            Busy = true;
+            if (forward) next.CameFrom = Current;
+            var old = Current;
+            old.Group.blocksRaycasts = false;
+            next.Group.blocksRaycasts = false;
+            if (old.ShowsTrack != next.ShowsTrack) Wipe(old, next, forward);
+            else if (next.ShowsTrack) Drop(old, next);
+            else Slide(old, next, forward);
+        }
+
+        void Arrive(GameScreen next)
+        {
+            Current = next;
+            next.Group.alpha = 1;
+            next.Rect.anchoredPosition = Vector2.zero;
+            next.gameObject.SetActive(true);
+            next.Enter();
+        }
+
+        void Leave(GameScreen old)
+        {
+            old.gameObject.SetActive(false);
+            old.Rect.anchoredPosition = Vector2.zero;
+            old.Group.alpha = 1;
+            old.Group.blocksRaycasts = true;
+        }
+
+        void Done(GameScreen next)
+        {
+            next.Group.blocksRaycasts = true;
+            Busy = false;
+        }
+
+        void Slide(GameScreen old, GameScreen next, bool forward)
+        {
+            float width = ((RectTransform)transform).rect.width, side = forward ? 1 : -1;
+            Arrive(next);
+            next.transform.SetSiblingIndex(toast.transform.GetSiblingIndex() - 1);
+            Tween.Run(this, SlideTime, EaseType.OutCubic, t =>
+            {
+                next.Rect.anchoredPosition = new Vector2(side * width * (1 - t), 0);
+                // The old screen leaves more slowly and fades, so the eye follows the new one.
+                old.Rect.anchoredPosition = new Vector2(-side * width * .35f * t, 0);
+                old.Group.alpha = 1 - t;
+            }, () => { Leave(old); Done(next); });
+        }
+
+        /// <summary>Menus to track and back. OutCubic closes the kerb quickly, InQuad pulls it away like a car setting off.</summary>
+        void Wipe(GameScreen old, GameScreen next, bool forward)
+        {
+            float width = ((RectTransform)curtain.parent).rect.width * 1.1f, side = forward ? 1 : -1;
+            curtain.gameObject.SetActive(true);
+            Tween.Run(this, WipeTime, EaseType.OutCubic, t => curtain.anchoredPosition = new Vector2(side * width * (1 - t), 0), () =>
+            {
+                Leave(old);
+                SetTrack(next.ShowsTrack);
+                Arrive(next);
+                Tween.Run(this, WipeTime, EaseType.InQuad, t => curtain.anchoredPosition = new Vector2(-side * width * t, 0), () =>
+                {
+                    curtain.gameObject.SetActive(false);
+                    Done(next);
+                }, .08f);
+            });
+        }
+
+        void Drop(GameScreen old, GameScreen next)
+        {
+            bool pausing = next == pause;
+            float height = ((RectTransform)transform).rect.height;
+            var mover = pausing ? next : old;
+            Arrive(next);
+            if (pausing) Leave(old);
+            else old.transform.SetSiblingIndex(toast.transform.GetSiblingIndex() - 1);
+            Tween.Run(this, pausing ? .42f : .25f, pausing ? EaseType.OutBack : EaseType.InQuad, t =>
+                pause.SetDrop(pausing ? t : 1 - t, height), () => { if (!pausing) Leave(old); Done(next); });
+        }
+
+        public void Toast(string message)
+        {
+            toastText.text = message;
+            toastUntil = Time.unscaledTime + 2.6f;
+            toastMotion?.Kill();
+            var rt = (RectTransform)toast.transform;
+            float from = toast.alpha;
+            toastMotion = Tween.Run(this, .28f, EaseType.OutBack, t =>
+            {
+                toast.alpha = Mathf.Lerp(from, 1, t);
+                rt.localScale = Vector3.one * Mathf.LerpUnclamped(.85f, 1, t);
+            }, () => toastMotion = null);
+        }
+
+        void Update()
+        {
+            if (toast.alpha > 0 && toastMotion == null && Time.unscaledTime > toastUntil) toast.alpha = Mathf.MoveTowards(toast.alpha, 0, Time.unscaledDeltaTime * 5);
+            if (!Busy && Current && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Current.Back();
+        }
+    }
+}
