@@ -76,14 +76,10 @@ namespace GrandPrix
             if (Time.unscaledTime > messageUntil) messageGroup.alpha = Mathf.MoveTowards(messageGroup.alpha, 0, Time.unscaledDeltaTime * 5);
             if (!race) return;
             race.Frozen = Manager.Busy;
-            float steer = (right.Held ? 1 : 0) - (left.Held ? 1 : 0);
             var keys = Keyboard.current;
-            if (keys != null)
-            {
-                if (keys.rightArrowKey.isPressed || keys.dKey.isPressed) steer += 1;
-                if (keys.leftArrowKey.isPressed || keys.aKey.isPressed) steer -= 1;
-            }
-            race.Steer = Mathf.Clamp(steer, -1, 1);
+            left.HoldKey(keys != null && (keys.leftArrowKey.isPressed || keys.aKey.isPressed));
+            right.HoldKey(keys != null && (keys.rightArrowKey.isPressed || keys.dKey.isPressed));
+            race.Steer = (right.Held ? 1 : 0) - (left.Held ? 1 : 0);
             Refresh();
         }
 

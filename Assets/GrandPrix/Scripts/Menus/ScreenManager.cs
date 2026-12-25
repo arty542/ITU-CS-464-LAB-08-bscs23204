@@ -216,6 +216,9 @@ namespace GrandPrix
             if (toast.alpha > 0 && toastMotion == null && Time.unscaledTime > toastUntil) toast.alpha = Mathf.MoveTowards(toast.alpha, 0, Time.unscaledDeltaTime * 5);
             if (Busy || !Current || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
             BackKeyPressed?.Invoke(Current);
+            // The Back button on the screen goes down with the key. It comes up again when the screen has left.
+            foreach (var button in Current.GetComponentsInChildren<ToyButton>())
+                if (button.cue == ToyButton.Cue.Back || button.cue == ToyButton.Cue.Close) button.HoldKey(true);
             Current.Back();
         }
     }

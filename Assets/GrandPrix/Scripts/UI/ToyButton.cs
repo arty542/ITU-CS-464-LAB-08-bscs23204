@@ -33,7 +33,7 @@ namespace GrandPrix
         ToyPanel panel;
         TweenHandle motion;
         Vector2 contentMin, contentMax;
-        bool ready;
+        bool ready, finger, key, down;
 
         public Look CurrentLook => look;
         public bool Interactable => look != Look.Disabled;
@@ -53,8 +53,8 @@ namespace GrandPrix
             Setup();
             look = value;
             Apply(panel, labels, icon, value);
-            if (value == Look.Disabled) SetPress(1);
-            else if (motion == null) SetPress(0);
+            if (value == Look.Disabled) { finger = down = false; SetPress(1); }
+            else if (motion == null) SetPress(down ? 1 : 0);
         }
 
         /// <summary>Shared with the scene builder, so edit mode and play mode always match.</summary>
@@ -80,9 +80,22 @@ namespace GrandPrix
             if (labels != null && labels.Length > 0) labels[0].text = value;
         }
 
-        public void OnPointerDown(PointerEventData e) { if (Interactable) Animate(1, .07f, EaseType.OutQuad); }
-        public void OnPointerUp(PointerEventData e) { if (Interactable) Animate(0, .22f, EaseType.OutBack); }
-        public void OnPointerExit(PointerEventData e) { if (Interactable && panel.Press > 0) Animate(0, .22f, EaseType.OutBack); }
+        public void OnPointerDown(PointerEventData e) { finger = true; ShowPress(); }
+        public void OnPointerUp(PointerEventData e) { finger = false; ShowPress(); }
+        public void OnPointerExit(PointerEventData e) { finger = false; ShowPress(); }
+
+        /// <summary>Pushes the button down for as long as its key on the keyboard is held.</summary>
+        public void HoldKey(bool held) { key = held; ShowPress(); }
+
+        /// <summary>The button stays down until both the finger and the key have let go.</summary>
+        void ShowPress()
+        {
+            bool now = Interactable && (finger || key);
+            if (now == down) return;
+            down = now;
+            if (now) Animate(1, .07f, EaseType.OutQuad);
+            else Animate(0, .22f, EaseType.OutBack);
+        }
         public void OnPointerClick(PointerEventData e) => Click();
 
         public void Click()
@@ -114,6 +127,7 @@ namespace GrandPrix
         {
             motion?.Kill();
             motion = null;
+            finger = key = down = false;
             if (ready && Interactable) SetPress(0);
         }
     }

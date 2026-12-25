@@ -3,13 +3,27 @@ using UnityEngine.EventSystems;
 
 namespace GrandPrix
 {
-    /// <summary>Reports true for as long as a finger is on the button. Used for steering.</summary>
+    /// <summary>Reports true for as long as a finger is on the button or its key is held. Used for steering.</summary>
+    [RequireComponent(typeof(ToyButton))]
     public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
-        public bool Held { get; private set; }
-        public void OnPointerDown(PointerEventData e) => Held = true;
-        public void OnPointerUp(PointerEventData e) => Held = false;
-        public void OnPointerExit(PointerEventData e) => Held = false;
-        void OnDisable() => Held = false;
+        bool finger, key;
+        ToyButton button;
+
+        public bool Held => finger || key;
+
+        void Awake() => button = GetComponent<ToyButton>();
+
+        /// <summary>The button on the screen goes down with the key, so both ways of steering look the same.</summary>
+        public void HoldKey(bool held)
+        {
+            key = held;
+            button.HoldKey(held);
+        }
+
+        public void OnPointerDown(PointerEventData e) => finger = true;
+        public void OnPointerUp(PointerEventData e) => finger = false;
+        public void OnPointerExit(PointerEventData e) => finger = false;
+        void OnDisable() => finger = key = false;
     }
 }
