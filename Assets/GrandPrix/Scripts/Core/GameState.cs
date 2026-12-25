@@ -35,8 +35,6 @@ namespace GrandPrix
         public static int Result(int round, int session) => PlayerPrefs.GetInt(K + "Result." + round + "." + session, 0);
 
         // ---------- Settings ----------
-        public static float Music { get => PlayerPrefs.GetFloat(K + "Music", .4f); set { PlayerPrefs.SetFloat(K + "Music", value); PlayerPrefs.Save(); } }
-        public static float Sound { get => PlayerPrefs.GetFloat(K + "Sound", .7f); set { PlayerPrefs.SetFloat(K + "Sound", value); PlayerPrefs.Save(); } }
         public static bool ReducedMotion { get => PlayerPrefs.GetInt(K + "ReducedMotion", 0) == 1; set => Save("ReducedMotion", value ? 1 : 0); }
         public static bool Vibration { get => PlayerPrefs.GetInt(K + "Vibration", 1) == 1; set => Save("Vibration", value ? 1 : 0); }
 

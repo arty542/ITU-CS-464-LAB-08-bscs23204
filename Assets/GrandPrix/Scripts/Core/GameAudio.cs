@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Audio;
 
 namespace GrandPrix
 {
@@ -8,16 +9,20 @@ namespace GrandPrix
     {
         public static GameAudio Instance { get; private set; }
 
+        public AudioMixerGroup musicGroup, sfxGroup, uiGroup;
+
         const int Rate = 22050;
-        AudioSource music, effects, engine;
+        AudioSource music, effects, buttons, engine;
         AudioClip click, tick, good, low;
 
         void Awake()
         {
             Instance = this;
-            music = Source(true);
-            effects = Source(false);
-            engine = Source(true);
+            music = Source(true, musicGroup);
+            effects = Source(false, sfxGroup);
+            buttons = Source(false, uiGroup);
+            engine = Source(true, sfxGroup);
+            engine.volume = .22f;
             click = Clip("Click", .09f, t => Mathf.Sin(t * 5200) * Mathf.Exp(-t * 60) * .5f);
             tick = Clip("Beep", .16f, t => Mathf.Sin(t * 2 * Mathf.PI * 660) * Mathf.Exp(-t * 16) * .4f);
             good = Clip("Good", .5f, t => (Mathf.Sin(t * 2 * Mathf.PI * (t < .12f ? 660 : t < .24f ? 880 : 1100))) * Mathf.Exp(-t * 6) * .35f);
@@ -31,15 +36,15 @@ namespace GrandPrix
                 float low2 = Mathf.Sin(2 * Mathf.PI * (t < 4 ? 130.8f : 146.8f) * t) * Mathf.Exp(-bass * 3) * .16f;
                 return lead + low2;
             });
-            ApplyVolumes();
             music.Play();
         }
 
-        AudioSource Source(bool loop)
+        AudioSource Source(bool loop, AudioMixerGroup group)
         {
             var s = gameObject.AddComponent<AudioSource>();
             s.playOnAwake = false;
             s.loop = loop;
+            s.outputAudioMixerGroup = group;
             return s;
         }
 
@@ -52,13 +57,6 @@ namespace GrandPrix
             return clip;
         }
 
-        public void ApplyVolumes()
-        {
-            music.volume = GameState.Music * .6f;
-            effects.volume = GameState.Sound;
-            engine.volume = GameState.Sound * .22f;
-        }
-
         public void Engine(bool on, float pitch = 1)
         {
             if (on && !engine.isPlaying) engine.Play();
@@ -67,7 +65,7 @@ namespace GrandPrix
         }
 
         static void Play(Func<GameAudio, AudioClip> pick) { if (Instance) Instance.effects.PlayOneShot(pick(Instance)); }
-        public static void Click() => Play(a => a.click);
+        public static void Click() { if (Instance) Instance.buttons.PlayOneShot(Instance.click); }
         public static void Beep() => Play(a => a.tick);
         public static void Good() => Play(a => a.good);
         public static void Low() => Play(a => a.low);
