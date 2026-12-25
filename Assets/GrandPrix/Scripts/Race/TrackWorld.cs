@@ -16,6 +16,8 @@ namespace GrandPrix
         public Material[] paint;
 
         public Track Track { get; private set; }
+        /// <summary>Your car, for effects that follow it.</summary>
+        public Transform Player => player;
 
         readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
         readonly Dictionary<int, Rival> rivals = new Dictionary<int, Rival>();
