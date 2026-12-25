@@ -279,6 +279,135 @@ Transform:
   - {fileID: 1205747251}
   m_Father: {fileID: 2083335599}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1088282934
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1088282936}
+  - component: {fileID: 1088282935}
+  m_Layer: 0
+  m_Name: Engine sound
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!82 &1088282935
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088282934}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 9110186082291321071, guid: bc9721541626b6b44824519995b47276, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 98ad4d7da4505894bacb6ce95bad9afe, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 0
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 16
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!4 &1088282936
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088282934}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2083335599}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1205747250
 GameObject:
   m_ObjectHideFlags: 0
@@ -323,6 +452,8 @@ GameObject:
   - component: {fileID: 2083335598}
   - component: {fileID: 2083335597}
   - component: {fileID: 2083335596}
+  - component: {fileID: 2083335601}
+  - component: {fileID: 2083335600}
   m_Layer: 0
   m_Name: Race
   m_TagString: Untagged
@@ -343,6 +474,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GrandPrix.RaceSounds
   race: {fileID: 2083335597}
+  engine: {fileID: 1088282935}
+  countdown: {fileID: 8300000, guid: 29550d6eced12a94a8205171734257bd, type: 3}
+  go: {fileID: 8300000, guid: 26d08654037262f41975f18b69ff7477, type: 3}
+  newLap: {fileID: 8300000, guid: 04280058b0204804b9be12415753a76c, type: 3}
+  placeGained: {fileID: 8300000, guid: 5b426cf6cff1ce744a922666a7507d3a, type: 3}
+  placeLost: {fileID: 8300000, guid: e37a3acf56b842040ad6409cbb197c4e, type: 3}
+  offTrack: {fileID: 8300000, guid: 795f635dc46c61846bb9a5394314fe98, type: 3}
 --- !u!114 &2083335597
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -391,8 +529,44 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 979294320}
+  - {fileID: 1088282936}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2083335600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2083335595}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30f80d80da425854c92bdefa80b05586, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrandPrix.RaceHaptics
+  race: {fileID: 2083335597}
+--- !u!114 &2083335601
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2083335595}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e014328f0a2ca0438b1a4e9645728c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrandPrix.RaceMusic
+  race: {fileID: 2083335597}
+  theme: {fileID: 8300000, guid: 359c645fc0f91654baf1cb1d54a919e9, type: 3}
+  finalLapJingle: {fileID: 8300000, guid: 9f71c0dde3e70b043b6dea37c919758f, type: 3}
+  finalLap: {fileID: 8300000, guid: 2f239cac0b56ca842bf19ee2f45bac9b, type: 3}
+  bestJingle: {fileID: 8300000, guid: 794eef254ef442e4eb517d34bf76a9f6, type: 3}
+  best: {fileID: 8300000, guid: ac7f15c65ef467f4581f3e2bef4f102a, type: 3}
+  goodJingle: {fileID: 8300000, guid: ca66981026e091b40b38e775faaf17e8, type: 3}
+  good: {fileID: 8300000, guid: c8488feda9cb80245b5d1af61ecbfd5a, type: 3}
+  badJingle: {fileID: 8300000, guid: a18f8965481f11642b59f58861850959, type: 3}
+  bad: {fileID: 8300000, guid: 8e2014801e270164091aa7a29f1e5d06, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

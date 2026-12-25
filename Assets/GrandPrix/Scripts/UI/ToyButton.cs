@@ -14,12 +14,21 @@ namespace GrandPrix
     {
         public enum Look { Primary, Secondary, Selected, Disabled }
 
+        /// <summary>What kind of tap this is. UiSounds picks the sound, the button only says what happened.</summary>
+        public enum Cue { Press, Select, Back, Close, None }
+
         public RectTransform content;
         public Text[] labels;
         public ToyIcon icon;
         [SerializeField] Look look = Look.Secondary;
+        public Cue cue = Cue.Press;
 
         public event Action Clicked;
+
+        /// <summary>Raised by every button, so one listener can give all of them a sound.</summary>
+        public static event Action<ToyButton> Pressed;
+        /// <summary>Raised when a locked button is tapped.</summary>
+        public static event Action Refused;
 
         ToyPanel panel;
         TweenHandle motion;
@@ -74,10 +83,15 @@ namespace GrandPrix
         public void OnPointerDown(PointerEventData e) { if (Interactable) Animate(1, .07f, EaseType.OutQuad); }
         public void OnPointerUp(PointerEventData e) { if (Interactable) Animate(0, .22f, EaseType.OutBack); }
         public void OnPointerExit(PointerEventData e) { if (Interactable && panel.Press > 0) Animate(0, .22f, EaseType.OutBack); }
-        public void OnPointerClick(PointerEventData e) { if (Interactable) { GameAudio.Click(); Clicked?.Invoke(); } }
+        public void OnPointerClick(PointerEventData e) => Click();
 
-        /// <summary>Same as a tap. Used by the Android back button and by tests.</summary>
-        public void Click() { if (Interactable && isActiveAndEnabled) Clicked?.Invoke(); }
+        public void Click()
+        {
+            if (!isActiveAndEnabled) return;
+            if (!Interactable) { Refused?.Invoke(); return; }
+            Pressed?.Invoke(this);
+            Clicked?.Invoke();
+        }
 
         void Animate(float target, float duration, EaseType ease)
         {

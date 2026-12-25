@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,6 +15,9 @@ namespace GrandPrix
         public Text subtitle, tyreText, hint, result, verdict;
         public RectTransform zone, marker;
         public RawImage carView;
+
+        /// <summary>Raised when you stop the marker. True when the stop was great.</summary>
+        public event Action<bool> Stopped;
 
         int arrivedOn, chosen, place;
         float phase, seconds;
@@ -55,6 +59,8 @@ namespace GrandPrix
             result.color = verdict.color = Palette.SandInk;
             hint.text = "Tap Stop when the marker is in the middle";
             primary.SetText("Stop");
+            // The wheel guns are the sound of this tap.
+            primary.cue = ToyButton.Cue.None;
             primary.SetLook(ToyButton.Look.Primary);
             RefreshTyres(false);
         }
@@ -113,8 +119,9 @@ namespace GrandPrix
             verdict.text = perfect ? "Great stop" : seconds < 3.4f ? "A bit slow" : "Slow stop";
             hint.text = "New " + Palette.TyreNames[chosen].ToLowerInvariant() + " tyres are on";
             primary.SetText("Back to the race");
-            if (perfect) GameAudio.Good(); else GameAudio.Low();
-            GameAudio.Vibrate();
+            primary.cue = ToyButton.Cue.Press;
+            Stopped?.Invoke(perfect);
+            Haptics.Buzz();
             // Count up to the stop time, like the board above a real pit box.
             Tween.Run(result, .45f, EaseType.OutCubic, t => result.text = (seconds * t).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s");
             var rt = result.rectTransform;

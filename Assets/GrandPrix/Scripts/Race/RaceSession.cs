@@ -29,6 +29,7 @@ namespace GrandPrix
         public static bool Autopilot;
 
         // ---------- What this system announces ----------
+        public event Action LinedUp;                     // on the grid, before the countdown
         public event Action<int> CountdownTicked;        // 3, 2, 1
         public event Action Started;
         public event Action<int, int> LapStarted;        // lap, laps
@@ -112,6 +113,7 @@ namespace GrandPrix
             if (!IsRace) Speed = world.Track.TargetSpeed(0, Track.TopSpeed(Car.speed), Car.grip, 0);
             order = LiveOrder(0);
             world.Move(0, 0, 0, Speed, 1);
+            LinedUp?.Invoke();
         }
 
         void Update()
@@ -210,6 +212,8 @@ namespace GrandPrix
             Speed = PitExitSpeed;
             side = sideSpeed = 0;
             JustPitted = true;
+            // The order settles while you get back up to speed. Places are counted again after that.
+            rankTimer = 3;
             world.SetTyre(newTyre);
         }
 

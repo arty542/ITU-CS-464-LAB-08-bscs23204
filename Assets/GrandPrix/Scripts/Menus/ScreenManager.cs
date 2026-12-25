@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -37,6 +38,12 @@ namespace GrandPrix
 
         const float SlideTime = .4f, WipeTime = .32f;
 
+        /// <summary>From, to, and whether the move goes forward. Sound and music listen to this.</summary>
+        public event Action<GameScreen, GameScreen, bool> ScreenChanged;
+        public event Action<bool> PauseChanged;
+        /// <summary>Escape, or the Android back button.</summary>
+        public event Action<GameScreen> BackKeyPressed;
+
         public GameScreen Current { get; private set; }
         public bool Busy { get; private set; }
         /// <summary>The race that is loaded now, or null in the menus.</summary>
@@ -44,6 +51,7 @@ namespace GrandPrix
 
         TweenHandle toastMotion;
         float toastUntil;
+        bool paused;
 
         void Awake()
         {
@@ -111,6 +119,7 @@ namespace GrandPrix
             var old = Current;
             old.Group.blocksRaycasts = false;
             next.Group.blocksRaycasts = false;
+            ScreenChanged?.Invoke(old, next, forward);
             if (old.ShowsTrack != next.ShowsTrack) Wipe(old, next, forward);
             else if (next.ShowsTrack) Drop(old, next);
             else Slide(old, next, forward);
@@ -120,7 +129,9 @@ namespace GrandPrix
         {
             Current = next;
             // Stops everything in the race that moves on game time. Menus and tweens use unscaled time.
-            Time.timeScale = IsPaused(next) ? 0 : 1;
+            bool stop = IsPaused(next);
+            Time.timeScale = stop ? 0 : 1;
+            if (stop != paused) { paused = stop; PauseChanged?.Invoke(stop); }
             next.Group.alpha = 1;
             next.Rect.anchoredPosition = Vector2.zero;
             next.gameObject.SetActive(true);
@@ -203,7 +214,9 @@ namespace GrandPrix
         void Update()
         {
             if (toast.alpha > 0 && toastMotion == null && Time.unscaledTime > toastUntil) toast.alpha = Mathf.MoveTowards(toast.alpha, 0, Time.unscaledDeltaTime * 5);
-            if (!Busy && Current && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Current.Back();
+            if (Busy || !Current || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
+            BackKeyPressed?.Invoke(Current);
+            Current.Back();
         }
     }
 }

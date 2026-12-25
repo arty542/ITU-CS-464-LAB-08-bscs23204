@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,6 +20,9 @@ namespace GrandPrix
         static readonly int[] Survivors = { 16, 10, 0 };
         /// <summary>Eleven rows fill the board, whatever the screen height.</summary>
         float RowHeight => board.rect.height / 11;
+
+        /// <summary>Raised when your lap time is on the board. True when you are through.</summary>
+        public event Action<bool> LapJudged;
 
         readonly Dictionary<int, TimingRow> rows = new Dictionary<int, TimingRow>();
         List<Field.Entry> running, knockedOut;
@@ -82,7 +86,7 @@ namespace GrandPrix
             running.Sort((a, b) => a.time.CompareTo(b.time));
             Refresh(true);
             bool safe = running.FindIndex(e => e.you) < Survivors[part] || part == 2;
-            if (safe) GameAudio.Good(); else GameAudio.Low();
+            LapJudged?.Invoke(safe);
             if (part == 2 || !safe) Finish();
         }
 
@@ -117,7 +121,7 @@ namespace GrandPrix
         {
             if (Manager.Busy || lapDone || finished) return;
             var team = SeasonData.Teams[Mathf.Max(0, GameState.Team)];
-            pace = .001f + (team.finish2026 - 1) * .00095f + Random.value * .005f;
+            pace = .001f + (team.finish2026 - 1) * .00095f + UnityEngine.Random.value * .005f;
             Reveal();
         }
 
